@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% macro badge(s) %}<span class="score {{'s-bad' if s < 50 else ('s-mid' if s < 75 else 's-good')}}">{{s}}</span>{% endmacro %}
+{% block content %}
+{% if not woo_ok %}
+<div class="card"><h1>Mes produits</h1><p>Connectez d'abord votre boutique dans <a href="/reglages">Réglages</a>.</p></div>
+{% else %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div><h1>Mes produits</h1>
+      <p class="muted" style="margin:0">{% if cat %}Dernier audit : {{cat.date}} · {{cat.audit.results|length}} produits{% else %}Aucun audit pour l'instant.{% endif %}</p></div>
+    <form method="post" action="/catalogue/actualiser"><input type="hidden" name="csrf" value="{{csrf()}}"><button>{{ "Relancer l'audit" if cat else "Lancer l'audit du catalogue" }}</button></form>
+  </div>
+  {% if cat %}
+  <div class="stats" style="margin-top:14px">
+    <div class="stat"><b>{{cat.audit.average}}/100</b>score moyen</div>
+    <div class="stat"><b class="bad">{{cat.audit.results|selectattr("score","lt",50)|list|length}}</b>en rouge (&lt; 50)</div>
+    <div class="stat"><b class="warn">{{cat.audit.results|selectattr("score","ge",50)|selectattr("score","lt",75)|list|length}}</b>en orange</div>
+    <div class="stat"><b class="ok">{{cat.audit.results|selectattr("score","ge",75)|list|length}}</b>en vert (≥ 75)</div>
+  </div>
+  {% endif %}
+</div>
+
+{% if cat %}
+<div class="row">
+  <div class="card">
+    <h2>Problèmes les plus fréquents</h2>
+    <ul class="clean">{% for msg, n in cat.audit.top_issues %}<li>{{msg}} — <b>{{n}}</b> produit(s)</li>{% endfor %}</ul>
+    <form method="post" action="/catalogue/alts" data-confirm="Ajouter un texte alternatif (nom du produit) à toutes les images qui n'en ont pas ? Une sauvegarde est faite pour chaque produit modifié."><input type="hidden" name="csrf" value="{{csrf()}}">
+      <button class="ghost small">⚡ Corriger tous les textes alternatifs manquants (sans IA)</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Conflits entre vos produits</h2>
+    {% if cat.audit.cannibalization %}
+      <p class="muted">Ces produits visent le même mot-clé et se concurrencent dans Google. Donnez à chacun une expression clé différente et plus précise (couleur, taille, usage…).</p>
+      <ul class="clean">{% for g in cat.audit.cannibalization[:8] %}<li><b>{{g.keyword}}</b> : {{g.products|join(", ")}}</li>{% endfor %}</ul>
+    {% else %}<p class="ok">Aucun mot-clé visé par plusieurs produits.</p>{% endif %}
+    {% if cat.audit.duplicate_titles %}
+      <h3>Titres SEO en double</h3>
+      <ul class="clean">{% for t in cat.audit.duplicate_titles[:6] %}<li>« {{t.title}} » × {{t.count}}</li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+</div>
+
+<form method="post" action="/catalogue/optimiser" class="card"><input type="hidden" name="csrf" value="{{csrf()}}">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <div>
+      Afficher :
+      <a href="/catalogue" class="{{'' if filtre else 'muted'}}">tous</a> ·
+      <a href="?filtre=rouge">rouges</a> · <a href="?filtre=orange">oranges</a> · <a href="?filtre=publie">publiés</a>
+    </div>
+    <div>
+      <label class="inline"><input type="checkbox" name="competitors"> analyser aussi les concurrents (plus long)</label>
+      <button class="small">Optimiser la sélection</button>
+    </div>
+  </div>
+  <table style="margin-top:10px">
+    <tr><th><input type="checkbox" data-checkall=".sel"></th>
+        <th>Score</th><th></th><th>Produit</th><th>Mot-clé visé</th><th>Mots</th><th>Principal problème</th><th></th></tr>
+    {% for r in rows %}
+    <tr>
+      <td><input type="checkbox" class="sel" name="ids" value="{{r.id}}"></td>
+      <td>{{badge(r.score)}}
+        {% set before = prev.get(r.id) %}
+        {% if before is not none %}
+          {% if r.score > before %}<div class="ok" style="font-size:12px">+{{r.score - before}}</div>{% elif r.score < before %}<div class="bad" style="font-size:12px">{{r.score - before}}</div>{% endif %}
+        {% endif %}</td>
+      <td>{% if r.image %}<img class="thumb" src="{{r.image}}" alt="" loading="lazy">{% endif %}</td>
+      <td><a href="/produit/{{r.id}}"><b>{{r.name}}</b></a>{% if r.status != "publish" %} <span class="muted">({{r.status}})</span>{% endif %}</td>
+      <td>{{r.keyword}}</td>
+      <td>{{r.words}}</td>
+      <td class="sev-{{r.issues[0].sev if r.issues else 'faible'}}" style="font-size:13px">{{r.issues[0].msg if r.issues else "✔ Rien à signaler"}}
+        {% if r.issues|length > 1 %}<span class="muted"> (+{{r.issues|length - 1}})</span>{% endif %}</td>
+      <td><a class="btn small ghost" href="/produit/{{r.id}}">Voir</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

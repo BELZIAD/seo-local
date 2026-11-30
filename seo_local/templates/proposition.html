@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block content %}
+{% set c = d.current %}{% set f = d.fields %}
+<div class="card">
+  <h1>Proposition : {{p.product_name}}</h1>
+  <p class="muted">Mot-clé : <b>{{d.keyword}}</b> · {{p.date}} · {{f.generated_by}} · statut : {{p.status}}
+    {% if d.source %} · concurrents : {{d.source}}{% endif %}</p>
+  <p class="muted">À gauche, la version actuelle. À droite, la proposition, que vous pouvez <b>modifier directement</b>. Cochez ce que vous voulez envoyer. Une sauvegarde est faite avant l'envoi et vous pourrez tout restaurer.</p>
+</div>
+{% if d.competitors %}
+<div class="card">
+  <h2>🏢 Qui est devant vous sur « {{d.keyword}} »</h2>
+  <div style="overflow-x:auto"><table>
+    <tr><th>#</th><th>Entreprise</th><th>Autorité</th><th>Type</th><th>Prix</th><th>Pourquoi</th><th>Point faible</th></tr>
+    {% for c in d.competitors %}{% set pf = c.profile or {} %}
+    <tr><td>{{c.rank}}</td>
+      <td><b>{{c.company or "—"}}</b><br><a class="hint" href="{{c.url}}" target="_blank" rel="noopener noreferrer">{{c.url.split("//")[-1][:45]}}</a></td>
+      <td>{% set a = c.authority or {} %}{% if a.score is not none %}<span class="score {{'s-good' if a.score >= 50 else ('s-mid' if a.score >= 30 else 's-bad')}}" style="font-size:13px">{{a.score}}</span>{% else %}—{% endif %}</td>
+      <td style="font-size:13px">{{c.page_type or "—"}}</td>
+      <td style="white-space:nowrap">{% if c.price %}<b>{{c.price}} {{c.currency or ""}}</b>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td style="font-size:13px">{{pf.note or (pf.strengths|join(" · "))}}</td>
+      <td style="font-size:13px" class="ok">{{pf.weaknesses|join(" · ")}}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% set pr = d.insights.prices if d.insights else None %}
+  {% if pr and pr.count %}<p style="margin-top:10px"><b>Prix du marché :</b> {{pr.min}} à {{pr.max}} {{pr.currency}} (médiane {{pr.median}}).
+    {% if pr.mine %}Votre prix : <b>{{pr.mine}}</b> ({{"+" if pr.diff_pct > 0 else ""}}{{pr.diff_pct}} %). {{pr.advice}}{% endif %}</p>{% endif %}
+  {% set df = d.insights.difficulty if d.insights else None %}
+  {% if df %}<p><b>Difficulté : {{df.level}}</b> (autorité médiane du top 5 : {{df.top5_median}}/100{% if df.mine is defined %}, votre site : {{df.mine}}/100{% endif %}). {{df.advice or ""}}</p>{% endif %}
+  {% if d.insights and d.insights.intent and d.insights.intent.advice %}<p style="background:#eff6ff;border-radius:8px;padding:10px">{{d.insights.intent.advice}}</p>{% endif %}
+  {% if d.insights and d.insights.reasons %}<details><summary>Points communs du top</summary>
+    <ul class="clean">{% for x in d.insights.reasons %}<li>{{x}}</li>{% endfor %}</ul></details>{% endif %}
+</div>
+{% endif %}
+
+<form method="post"><input type="hidden" name="csrf" value="{{csrf()}}">
+<div class="card">
+  <h2>Bloc {{ "Rank Math" if S.seo_plugin == "rankmath" else "Yoast" }}</h2>
+
+  <div class="apply"><label class="inline"><input type="checkbox" name="apply_focus_keyphrase" checked> <b>Expression clé</b></label></div>
+  <div class="cmp"><div class="old">{{c.focus_keyphrase or "— vide"}}</div>
+    <div><input name="focus_keyphrase" value="{{f.focus_keyphrase}}"></div></div>
+
+  <div class="apply"><label class="inline"><input type="checkbox" name="apply_seo_title" checked> <b>Titre SEO</b></label></div>
+  <div class="cmp"><div class="old">{{c.seo_title or "— automatique"}}</div>
+    <div><input name="seo_title" value="{{f.seo_title}}" data-max="60"><span class="count"></span></div></div>
+
+  <div class="apply"><label class="inline"><input type="checkbox" name="apply_meta_description" checked> <b>Méta-description</b></label></div>
+  <div class="cmp"><div class="old">{{c.meta_description or "— vide"}}</div>
+    <div><textarea name="meta_description" class="mid" data-max="155">{{f.meta_description}}</textarea><span class="count"></span></div></div>
+</div>
+
+<div class="card">
+  <h2>Fiche produit</h2>
+  <div class="apply"><label class="inline"><input type="checkbox" name="apply_name"> <b>Nom du produit</b> <span class="hint">(titre H1 de la page)</span></label></div>
+  <div class="cmp"><div class="old">{{c.name}}</div><div><input name="name" value="{{c.name}}"></div></div>
+
+  <div class="apply"><label class="inline"><input type="checkbox" name="apply_slug"> <b>Slug (URL)</b></label>
+    <span class="hint warn">À ne changer que si l'URL actuelle est mauvaise : WordPress redirige l'ancienne adresse, mais Google mettra un peu de temps à suivre.</span></div>
+  <div class="cmp"><div class="old">{{c.slug}}</div><div><input name="slug" value="{{f.slug}}"></div></div>
+
+  <div class="apply"><label class="inline"><input type="checkbox" name="apply_short_description" checked> <b>Description courte</b></label></div>
+  <div class="cmp"><div class="old">{{c.short_description or "— vide"}}</div>
+    <div><textarea name="short_description" class="mid" data-words>{{f.short_description}}</textarea><span class="count"></span></div></div>
+
+  <div class="apply"><label class="inline"><input type="checkbox" name="apply_long_description" checked> <b>Description longue</b></label>
+    <span class="hint">objectif ~{{f.target_word_count}} mots</span></div>
+  <div class="cmp"><div class="old">{{c.long_description or "— vide"}}</div>
+    <div><textarea name="long_description" class="long" data-words>{{f.long_description}}</textarea><span class="count">{{wc(f.long_description)}} mots</span>
+    <p class="hint">Texte simple. Une ligne courte seule, sans point final, deviendra un sous-titre sur le site ; les lignes qui commencent par « - » deviendront une liste.</p></div></div>
+
+  <div class="apply"><label class="inline"><input type="checkbox" name="apply_faq" checked> <b>Ajouter la FAQ</b> à la fin de la description longue</label></div>
+  {% for q in f.faq %}
+  <div class="row" style="margin-bottom:6px"><input name="faq_q_{{loop.index0}}" value="{{q.q}}"><textarea name="faq_a_{{loop.index0}}" style="min-height:60px">{{q.a}}</textarea></div>
+  {% endfor %}
+
+  <div class="apply"><label class="inline"><input type="checkbox" name="apply_tags" checked> <b>Étiquettes</b></label></div>
+  <div class="cmp"><div class="old">{{c.tags|join(", ") or "— aucune"}}</div>
+    <div><input name="tags" value="{{(c.tags + f.tags)|unique|join(', ')}}"></div></div>
+</div>
+
+{% if c.images %}
+<div class="card">
+  <div class="apply" style="border:0;margin:0;padding:0"><label class="inline"><input type="checkbox" name="apply_images" checked> <b>Textes alternatifs des images</b></label></div>
+  {% for img in c.images %}
+  <div style="display:flex;gap:12px;align-items:center;margin-top:10px">
+    {% if img.src %}<img class="thumb" src="{{img.src}}" alt="">{% endif %}
+    <div style="flex:1"><div class="hint">actuel : {{img.alt or "— vide"}}</div>
+      <input name="alt_{{loop.index0}}" value="{{img.alt or f.image_alts[loop.index0] if f.image_alts|length > loop.index0 else img.alt}}"></div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if d.related %}
+<div class="card">
+  <h2>Maillage interne</h2>
+  <p class="muted">Produits de votre catalogue les plus proches. Les relier aide Google à comprendre votre site, et vos clients à trouver d'autres produits.</p>
+  {% for r in d.related %}
+  <label class="inline" style="display:flex"><input type="checkbox" name="rel_{{r.id}}" checked> {{r.name}} <span class="muted">(proximité {{(r.similarity*100)|int}} %)</span></label>
+  {% endfor %}
+  <label class="inline" style="margin-top:12px"><input type="checkbox" name="apply_links" checked> ajouter un bloc « À découvrir aussi » avec ces liens en fin de description</label>
+  <label class="inline"><input type="checkbox" name="apply_upsells"> les définir aussi comme « produits suggérés » (upsell WooCommerce)</label>
+</div>
+{% endif %}
+
+{% if d.ideas and d.ideas.suggestions %}
+<div class="card">
+  <h2>Ce que les internautes recherchent</h2>
+  <div>{% for s in d.ideas.suggestions %}<span class="pill">{{s}}</span>{% endfor %}</div>
+</div>
+{% endif %}
+
+<div class="card" style="display:flex;gap:10px;align-items:center">
+  <button data-confirm="Envoyer les champs cochés à WooCommerce ? (une sauvegarde est faite avant)">Appliquer à WooCommerce</button>
+  <button formaction="/proposition/{{p.id}}/ignorer" class="ghost">Ignorer cette proposition</button>
+  <a class="muted" href="/produit/{{p.product_id}}">retour au produit</a>
+</div>
+</form>
+
+{% endblock %}

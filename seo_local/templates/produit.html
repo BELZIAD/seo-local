@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <div style="display:flex;gap:16px;align-items:flex-start">
+    {% if r.image %}<img src="{{r.image}}" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:8px">{% endif %}
+    <div style="flex:1">
+      <h1>{{r.name}}</h1>
+      <p class="muted" style="margin:0">Mot-clé visé : <b>{{r.keyword}}</b> · {{r.words}} mots ·
+        {% if r.permalink %}<a href="{{r.permalink}}" target="_blank" rel="noopener">voir la page</a>{% endif %}</p>
+    </div>
+    <span class="score {{'s-bad' if r.score < 50 else ('s-mid' if r.score < 75 else 's-good')}}" style="font-size:22px;padding:8px 12px">{{r.score}}</span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Problèmes détectés</h2>
+  {% if r.issues %}
+  <table>{% for i in r.issues %}
+    <tr><td class="sev-{{i.sev}}" style="width:110px">{{i.sev}}</td><td>{{i.msg}}</td><td class="muted" style="width:60px">−{{i.pts}}</td></tr>
+  {% endfor %}</table>
+  {% else %}<p class="ok">✔ Ce produit coche tous les critères.</p>{% endif %}
+  <h3>Valeurs actuelles</h3>
+  <p><b>Titre SEO :</b> {{r.seo_title or "— (automatique)"}}<br><b>Méta-description :</b> {{r.meta or "— (vide)"}}</p>
+</div>
+
+<form method="post" action="/produit/{{r.id}}/optimiser" class="card"><input type="hidden" name="csrf" value="{{csrf()}}">
+  <h2>✨ Optimiser ce produit</h2>
+  <p class="muted">Ollama rédige une nouvelle version à partir de la fiche actuelle, de ses attributs et de ce qui marche chez les concurrents. <b>Rien n'est envoyé à la boutique</b> tant que vous n'avez pas relu et validé.</p>
+  {% if not ollama %}<p class="warn">⚠ Ollama ne répond pas : vous obtiendrez des modèles à compléter. Lancez Ollama pour une rédaction automatique.</p>{% endif %}
+  <label>Mot-clé visé <span class="hint">(ce que vos clients tapent dans Google — précis : « robe longue en lin femme » plutôt que « robe »)</span></label>
+  <input name="keyword" value="{{r.keyword}}">
+  <label>Informations à ajouter <span class="hint">(facultatif : points forts, matière, garantie, usage… pour que l'IA n'invente rien)</span></label>
+  <textarea name="details" placeholder="ex : 100 % lin lavé, fabriqué au Portugal, tailles 36 à 46, garantie 2 ans"></textarea>
+  <label class="inline"><input type="checkbox" name="competitors" checked> analyser les concurrents du top Google (~1 min)</label>
+  <label class="inline"><input type="checkbox" name="suggestions" checked> utiliser les recherches des internautes (suggestions Google)</label>
+  <p style="margin-top:14px"><button>Générer une proposition</button></p>
+</form>
+
+{% if backups %}
+<div class="card">
+  <h2>Historique des modifications</h2>
+  <table>{% for b in backups %}
+    <tr><td>{{b.date}}</td><td>{{b.note}}</td><td>
+      <form method="post" action="/sauvegarde/{{b.id}}/restaurer" data-confirm="Remettre ce produit dans l'état d'avant cette modification ?"><input type="hidden" name="csrf" value="{{csrf()}}">
+        <button class="small ghost">Restaurer</button></form></td></tr>
+  {% endfor %}</table>
+</div>
+{% endif %}
+{% endblock %}

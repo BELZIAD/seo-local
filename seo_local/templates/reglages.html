@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post"><input type="hidden" name="csrf" value="{{csrf()}}">
+<div class="card">
+  <h1>Réglages</h1>
+  <p class="muted">Enregistrés uniquement sur votre ordinateur (fichier <code>settings.json</code>).</p>
+
+  <h3>Boutique WooCommerce</h3>
+  <label>Adresse du site</label><input name="wc_url" value="{{S.wc_url}}" placeholder="https://www.maboutique.com">
+  <div class="row">
+    <div><label>Clé client (Consumer key)</label><input name="wc_key" value="{{S.wc_key}}" placeholder="ck_..." autocomplete="off"></div>
+    <div><label>Secret client (Consumer secret)</label><input name="wc_secret" type="password" value="" placeholder="{{ '•••••• enregistré — laisser vide pour le garder' if S.has_secret else 'cs_...' }}" autocomplete="new-password"></div>
+  </div>
+  <p class="hint">Adresse en <b>https://</b> obligatoire (sinon les clés circuleraient en clair). Où les créer : WordPress → WooCommerce → Réglages → Avancé → API REST → « Ajouter une clé » → droits <b>Lecture/Écriture</b>.</p>
+  <div class="row">
+    <div><label>Extension SEO installée</label>
+      <select name="seo_plugin">
+        <option value="rankmath" {{'selected' if S.seo_plugin=='rankmath'}}>Rank Math</option>
+        <option value="yoast" {{'selected' if S.seo_plugin=='yoast'}}>Yoast SEO</option>
+      </select></div>
+    <div><label>Nom de la boutique / marque</label><input name="brand" value="{{S.brand}}"></div>
+  </div>
+
+  <h3>Recherche</h3>
+  <div class="row">
+    <div><label>Région des résultats</label>
+      <select name="region">
+        {% for code,lbl in [("fr-fr","France"),("be-fr","Belgique"),("ch-fr","Suisse"),("ca-fr","Canada"),("wt-wt","Monde")] %}
+        <option value="{{code}}" {{'selected' if S.region==code}}>{{lbl}}</option>{% endfor %}
+      </select></div>
+    <div><label>Devise</label><input name="currency" value="{{S.currency}}"></div>
+  </div>
+
+  <h3>Autorité des domaines (backlinks)</h3>
+  <label>Clé Open Page Rank <span class="hint">(facultatif, gratuit : 30 000 domaines/mois — note d'autorité pour tous les sites, même les petits)</span></label>
+  <input name="opr_key" type="password" value="" autocomplete="new-password"
+         placeholder="{{ '•••••• enregistrée — laisser vide pour la garder' if S.has_opr else 'opr_live_...' }}">
+  {% if S.has_opr %}<label class="inline"><input type="checkbox" name="opr_key_clear"> supprimer la clé</label>{% endif %}
+  <p class="hint">Créez-la sur keywordseverywhere.com/openpagerank (compte gratuit). La clé gratuite est liée à l'adresse IP de votre connexion : si votre box change d'IP, mettez-la à jour sur leur site.</p>
+
+  <h3>IA locale (Ollama)</h3>
+  <div class="row">
+    <div><label>Modèle</label>
+      {% if models %}
+      <select name="ollama_model">
+        {% for m in models %}<option value="{{m}}" {{'selected' if m==current_model}}>{{m}}</option>{% endfor %}
+      </select>
+      <p class="hint">Les meilleurs résultats en français : qwen2.5 (7b ou 14b), mistral-nemo, llama3.1:8b, gemma2:9b.</p>
+      {% else %}
+      <input name="ollama_model" value="{{S.ollama_model}}" placeholder="ex : qwen2.5:7b">
+      <p class="hint warn">Ollama ne répond pas à {{S.ollama_url}}. Lancez l'application Ollama, puis rechargez cette page.</p>
+      {% endif %}</div>
+    <div><label>Adresse d'Ollama</label><input name="ollama_url" value="{{S.ollama_url}}"></div>
+  </div>
+  <label>Créativité <span class="hint">(0.3 = sobre, 0.8 = plus varié)</span></label>
+  <input name="ollama_temperature" type="number" step="0.1" min="0" max="1" value="{{S.ollama_temperature}}" style="max-width:140px">
+</div>
+<button type="submit">Enregistrer</button>
+<button type="submit" name="test" value="1" class="ghost">Enregistrer et tester la connexion à la boutique</button>
+</form>
+
+<form method="post" action="/reglages/diagnostic" class="card" style="margin-top:18px"><input type="hidden" name="csrf" value="{{csrf()}}">
+  <h2>🩺 Diagnostic</h2>
+  <p class="muted">Vérifie en direct, depuis votre ordinateur, que tout fonctionne : suggestions Google, chaque moteur de recherche, lecture des pages, Ollama, base d'autorité, Open Page Rank et boutique. À lancer après l'installation, puis si quelque chose semble bloqué.</p>
+  <button>Lancer le diagnostic</button>
+</form>
+
+<form method="post" action="/reglages/autorite" class="card" style="margin-top:18px"><input type="hidden" name="csrf" value="{{csrf()}}">
+  <h2>Base d'autorité Majestic Million</h2>
+  <p class="muted">Le million de sites qui reçoivent le plus de backlinks (données gratuites © Majestic, licence CC BY 3.0). Sert à mesurer la puissance de chaque concurrent et de votre site, sans clé.</p>
+  {% if mj %}
+    <p>État : <b class="{{'ok' if mj.age_days < 35 else 'warn'}}">mise à jour le {{mj.date}}</b> ({{"{:,}".format(mj.count).replace(",", " ")}} sites){% if mj.age_days >= 35 %} — à rafraîchir{% endif %}.</p>
+  {% else %}<p class="warn">Pas encore téléchargée : sans elle, la colonne « Autorité » reste vide (sauf avec une clé Open Page Rank).</p>{% endif %}
+  <button>{{ "Mettre à jour (≈ 80 Mo)" if mj else "Télécharger la base (≈ 80 Mo, une fois par mois)" }}</button>
+</form>
+{% endblock %}

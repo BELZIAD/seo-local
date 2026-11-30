@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}SEO — {{r.product}}{% endblock %}
+{% macro money(v, cur) %}{% if v %}{{ "{:,.2f}".format(v|float).replace(",", " ").replace(".", ",").replace(",00", "") }} {{cur or ""}}{% else %}—{% endif %}{% endmacro %}
+{% block content %}
+{% set f = r.fields %}{% set s = r.insights.stats %}{% set pr = r.insights.prices %}{% set it = r.insights.intent %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div>
+      <h1>{{r.product}}</h1>
+      <p class="muted" style="margin:0">Recherche analysée : <b>« {{r.keyword}} »</b> · {{r.date[:16].replace("T", " ")}} · source : {{r.source}} ·
+        {{s.pages_analysees}} pages lues{% if s.pages_en_erreur %}, {{s.pages_en_erreur}} protégées{% endif %} · textes : {{f.generated_by}}</p>
+    </div>
+    <div class="no-print" style="display:flex;gap:8px;align-items:start">
+      <a class="btn ghost small" href="/rapport/{{jid}}/concurrents.csv">⬇ Concurrents (Excel/CSV)</a>
+      <button type="button" class="ghost small" data-print>🖨 Imprimer / PDF</button>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>🏢 Les entreprises en tête sur Google</h2>
+  <div style="overflow-x:auto"><table>
+    <tr><th>#</th><th>Entreprise</th><th>Autorité</th><th>Type de page</th><th>Prix</th><th>Avis</th><th>Pourquoi elle est là</th><th>Son point faible (votre chance)</th></tr>
+    {% for p in r.competitors %}{% set pf = p.profile or {} %}
+    <tr>
+      <td><b>{{p.rank}}</b></td>
+      <td><b>{{p.company or "—"}}</b><br><a href="{{p.url}}" target="_blank" rel="noopener noreferrer" class="muted" style="font-size:12px">{{p.url.split("//")[-1][:48]}}{% if p.url|length > 56 %}…{% endif %}</a></td>
+      <td style="white-space:nowrap">{% set a = p.authority or {} %}{% if a.score is not none %}
+        <span class="score {{'s-good' if a.score >= 50 else ('s-mid' if a.score >= 30 else 's-bad')}}" style="font-size:13px">{{a.score}}</span>
+        <div class="hint">{{a.label}}</div>{% if a.refdomains %}<div class="hint">{{"{:,}".format(a.refdomains|int).replace(",", " ")}} dom. réf.</div>{% elif a.mj_subnets %}<div class="hint">{{"{:,}".format(a.mj_subnets|int).replace(",", " ")}} réseaux réf.</div>{% endif %}
+        {% else %}<span class="muted">—</span>{% endif %}</td>
+      <td style="font-size:13px">{{p.page_type or "—"}}</td>
+      <td style="white-space:nowrap">{% if p.price %}<b>{{money(p.price, p.currency or pr.currency)}}</b>{% if (p.page_type or "").startswith("Catégorie") %}<div class="hint">prix « dès »</div>{% endif %}{% if p.price_high and p.price_high != p.price %}<div class="hint">jusqu'à {{money(p.price_high, p.currency)}}</div>{% endif %}
+          {% if "vérifier" in (p.price_source or "") %}<div class="hint warn">à vérifier</div>{% endif %}{% else %}<span class="muted">non affiché</span>{% endif %}</td>
+      <td style="white-space:nowrap">{% if p.has_rating %}{{p.rating_value}} ★{% if p.review_count %}<div class="hint">{{p.review_count}} avis</div>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td style="font-size:13px">{% if pf.note %}<span class="muted">{{pf.note}}</span>{% else %}{{pf.strengths|join(" · ") or "—"}}{% endif %}</td>
+      <td style="font-size:13px" class="ok">{{pf.weaknesses|join(" · ")}}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% set d = r.insights.difficulty %}
+  {% if d %}
+  <div style="margin-top:12px;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:12px">
+    <b>Difficulté de la recherche : <span class="{{'bad' if d.level in ('difficile','très difficile') else ('warn' if d.level == 'moyenne' else 'ok')}}">{{d.level}}</span></b>
+    — autorité médiane du top 5 : <b>{{d.top5_median}}/100</b>{% if d.mine is defined %} · votre site : <b>{{d.mine}}/100</b>{% endif %}.
+    {% if d.advice %}<div style="margin-top:4px">{{d.advice}}</div>{% endif %}
+  </div>
+  {% endif %}
+  {% for w in r.insights.authority_warnings or [] %}<p class="hint warn">⚠ {{w}}</p>{% endfor %}
+  <p class="hint" style="margin-top:8px">L'autorité (sur 100) mesure combien d'autres sites font des liens vers chaque domaine : données Majestic Million{% if S.has_opr %} et Open Page Rank{% endif %}. C'est une estimation, utile pour comparer les sites entre eux.</p>
+</div>
+
+<div class="row">
+  <div class="card">
+    <h2>💶 Prix du marché</h2>
+    {% if pr.count %}
+    <div class="stats">
+      <div class="stat"><b>{{money(pr.min, pr.currency)}}</b>le moins cher</div>
+      <div class="stat"><b>{{money(pr.median, pr.currency)}}</b>prix médian</div>
+      <div class="stat"><b>{{money(pr.max, pr.currency)}}</b>le plus cher</div>
+      <div class="stat"><b>{{money(pr.top3_avg, pr.currency)}}</b>moyenne du top 3</div>
+    </div>
+    {% if pr.mine %}<p style="margin-top:12px"><b>Votre prix : {{money(pr.mine, pr.currency)}}</b>
+      ({{"+" if pr.diff_pct > 0 else ""}}{{pr.diff_pct}} % par rapport à la médiane).<br>{{pr.advice}}</p>{% endif %}
+    <table style="margin-top:10px">
+      {% for x in pr.rows|sort(attribute="price") %}
+      <tr><td>{{x.company}}</td><td style="text-align:right"><b>{{money(x.price, x.currency)}}</b></td>
+        <td class="hint">{{x.source}}{% if x.outlier %} · <span class="warn">écart anormal (autre produit ?)</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">Aucun prix trouvé (pages d'articles, ou sites protégés). Consultez les sites ci-dessus.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>🏆 Pourquoi ils sont premiers</h2>
+    {% if it and it.advice %}<p style="background:#eff6ff;border-radius:8px;padding:10px"><b>Intention de recherche :</b> {{it.advice}}</p>{% endif %}
+    <ul class="clean">{% for x in r.insights.reasons %}<li>{{x}}</li>{% endfor %}</ul>
+  </div>
+</div>
+
+{% if r.gaps %}
+<div class="card"><h2>🩺 Ce qui manque à votre page actuelle</h2>
+  <ul class="clean">{% for g in r.gaps %}<li>{{g}}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<div class="card">
+  <h2>🎯 Votre plan d'action, par priorité</h2>
+  <table>
+    {% for a in r.plan %}
+    <tr><td style="width:90px"><span class="score {{'s-bad' if a.prio <= 1 else ('s-mid' if a.prio == 2 else 's-good')}}">{{ "Urgent" if a.prio == 0 else "P" ~ a.prio }}</span></td>
+      <td><b>{{a.what}}</b><div class="hint">{{a.why}}</div></td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<form method="post" action="/rapport/{{jid}}/brouillon"><input type="hidden" name="csrf" value="{{csrf()}}">
+<div class="card">
+  <h2>📋 Ce que vous devez mettre dans WordPress</h2>
+  <p class="muted">Tout est modifiable. Copiez chaque champ, ou créez directement le produit en brouillon en bas de page.
+  {% if "modèle" in f.generated_by %} <b class="warn">Ollama ne répondait pas : remplacez les passages entre [crochets].</b>{% endif %}</p>
+
+  <h3>Bloc {{ "Rank Math" if S.seo_plugin == "rankmath" else "Yoast" }}</h3>
+  <div class="field"><div class="name">Expression clé principale</div><input name="focus_keyphrase" value="{{f.focus_keyphrase}}"><button type="button" class="copy">Copier</button></div>
+  <div class="field"><div class="name">Titre SEO <span class="count"></span></div><input name="seo_title" value="{{f.seo_title}}" data-max="60"><button type="button" class="copy">Copier</button></div>
+  <div class="field"><div class="name">Méta-description <span class="count"></span></div><textarea name="meta_description" class="mid" data-max="155">{{f.meta_description}}</textarea><button type="button" class="copy">Copier</button></div>
+  <div class="field"><div class="name">Expressions secondaires</div><div class="val">{{f.secondary_keywords|join(", ")}}</div><button type="button" class="copy">Copier</button></div>
+
+  <h3>Fiche produit WooCommerce</h3>
+  <div class="field"><div class="name">Nom du produit (titre H1)</div><input name="name" value="{{r.product}}"><button type="button" class="copy">Copier</button></div>
+  <div class="field"><div class="name">Slug (URL)</div><input name="slug" value="{{f.slug}}"><button type="button" class="copy">Copier</button></div>
+  <div class="field"><div class="name">Description courte <span class="count"></span></div><textarea name="short_description" class="mid" data-words>{{f.short_description}}</textarea><button type="button" class="copy">Copier</button></div>
+  <div class="field"><div class="name">Description longue — objectif ~{{f.target_word_count}} mots <span class="count"></span></div>
+    <textarea name="long_description" class="long" data-words>{{f.long_description}}</textarea><button type="button" class="copy">Copier</button>
+    <p class="hint">À coller dans l'onglet « Visuel » de l'éditeur. Les lignes courtes seules sont vos sous-titres : passez-les en « Titre 2 ». (La création en brouillon le fait automatiquement.)</p></div>
+  <div class="field"><div class="name">Étiquettes</div><input name="tags" value="{{f.tags|join(', ')}}"><button type="button" class="copy">Copier</button></div>
+
+  <h3>Images</h3>
+  {% for alt in f.image_alts %}
+  <div class="field"><div class="name">Image {{loop.index}} — nom du fichier : {{f.image_filenames[loop.index0] if f.image_filenames|length > loop.index0 else ""}}</div><div class="val">{{alt}}</div><button type="button" class="copy">Copier</button></div>
+  {% endfor %}
+
+  <h3>FAQ (bloc FAQ Rank Math / Yoast)</h3>
+  {% for q in f.faq %}
+  <div class="field"><div class="name">Question {{loop.index}}</div><div class="val">{{q.q}}
+
+{{q.a}}</div><button type="button" class="copy">Copier</button></div>
+  {% endfor %}
+</div>
+
+<div class="card no-print">
+  <h2>➕ Créer dans WooCommerce</h2>
+  {% if woo_ok %}
+  <p class="muted">Le produit est créé en <b>brouillon</b> (invisible des clients), avec les textes mis en forme, la FAQ et le bloc SEO. Ajoutez ensuite les photos et publiez-le depuis WordPress.</p>
+  <div class="row">
+    <div><label>Prix normal</label><input name="price" value="{{r.price}}"></div>
+    <div><label>Catégorie</label><select name="category"><option value="">— choisir —</option>
+      {% for c in cats %}<option value="{{c.id}}">{{c.name}}</option>{% endfor %}</select></div>
+  </div>
+  <p style="margin-top:14px"><button data-confirm="Créer ce produit en brouillon dans WooCommerce ?">Créer le brouillon</button></p>
+  {% else %}<p>Connectez votre boutique dans <a href="/reglages">Réglages</a> pour créer le produit en un clic.</p>{% endif %}
+</div>
+</form>
+
+{% if r.ideas and r.ideas.suggestions %}
+<div class="card">
+  <h2>🔎 Ce que recherchent les internautes</h2>
+  <div>{% for x in r.ideas.suggestions %}<span class="pill">{{x}}</span>{% endfor %}</div>
+  {% if r.ideas.questions %}<h3>Questions</h3><ul class="clean">{% for q in r.ideas.questions[:10] %}<li>{{q}}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>🧩 Termes et sujets communs au top</h2>
+  <div>{% for t in r.insights.terms %}<span class="pill">{{t.term}} · {{t.pages}}</span>{% endfor %}</div>
+  {% if r.insights.headings %}<h3>Sous-titres récurrents</h3>
+  <ul class="clean">{% for h in r.insights.headings %}<li>{{h.heading}} <span class="muted">({{h.pages}} pages)</span></li>{% endfor %}</ul>{% endif %}
+</div>
+{% endblock %}

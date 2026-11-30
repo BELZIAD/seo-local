@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Sauvegardes</h1>
+  <p class="muted">Avant chaque modification, l'état du produit est enregistré (nom, slug, descriptions, champs SEO, étiquettes, textes alternatifs, produits suggérés). « Restaurer » le remet exactement comme avant.</p>
+  {% if rows %}
+  <table>
+    <tr><th>Date</th><th>Produit</th><th>Note</th><th></th></tr>
+    {% for b in rows %}
+    <tr><td>{{b.date}}</td><td><a href="/produit/{{b.product_id}}">{{b.product_name}}</a></td><td>{{b.note}}{% if b.restored %} <span class="ok">(restaurée)</span>{% endif %}</td>
+      <td><form method="post" action="/sauvegarde/{{b.id}}/restaurer" data-confirm="Remettre « {{b.product_name|e}} » dans cet état ?"><input type="hidden" name="csrf" value="{{csrf()}}"><button class="small ghost">Restaurer</button></form></td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p>Aucune sauvegarde pour l'instant.</p>{% endif %}
+</div>
+{% endblock %}

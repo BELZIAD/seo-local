@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Suivi des positions</h1>
+  <p class="muted">À quelle place votre site apparaît-il pour chaque mot-clé (parmi les 30 premiers résultats) ? Les mots-clés des produits que vous optimisez sont ajoutés automatiquement. Vérifiez environ une fois par semaine : l'effet d'une optimisation se voit en général après 2 à 6 semaines.</p>
+  <form method="post" action="/positions/ajouter" class="row" style="align-items:end"><input type="hidden" name="csrf" value="{{csrf()}}">
+    <div><label>Mot-clé</label><input name="keyword" required placeholder="ex : chaise de bureau ergonomique"></div>
+    <div><label>Site ou page <span class="hint">(vide = votre boutique)</span></label>
+      <div style="display:flex;gap:8px"><input name="url" placeholder="{{S.wc_url}}"><button>Ajouter</button></div></div>
+  </form>
+</div>
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h2 style="margin:0">{{rows|length}} mot(s)-clé(s) suivi(s)</h2>
+    {% if rows %}<form method="post" action="/positions/verifier"><input type="hidden" name="csrf" value="{{csrf()}}"><button>Vérifier maintenant</button></form>{% endif %}
+  </div>
+  {% if rows %}
+  <table style="margin-top:12px">
+    <tr><th>Mot-clé</th><th>Position</th><th>Évolution</th><th>Historique</th><th></th></tr>
+    {% for t in rows %}
+    {% set h = t.history %}
+    <tr>
+      <td><b>{{t.keyword}}</b><div class="hint">{{t.url}}</div></td>
+      <td>{% if h %}{% if h[0].position %}<b style="font-size:18px">{{h[0].position}}</b>{% else %}<span class="muted">&gt; 30</span>{% endif %}{% else %}<span class="muted">jamais vérifié</span>{% endif %}</td>
+      <td>{% if h|length > 1 and h[0].position and h[1].position %}
+            {% set d = h[1].position - h[0].position %}
+            {% if d > 0 %}<span class="ok">▲ {{d}}</span>{% elif d < 0 %}<span class="bad">▼ {{-d}}</span>{% else %}={% endif %}
+          {% elif h|length > 1 and h[0].position and not h[1].position %}<span class="ok">▲ entrée</span>{% endif %}</td>
+      <td class="muted" style="font-size:13px">{% for x in h[:6] %}{{x.date[5:10]}} : {{x.position or "–"}}{{ " · " if not loop.last }}{% endfor %}</td>
+      <td><form method="post" action="/positions/{{t.id}}/supprimer"><input type="hidden" name="csrf" value="{{csrf()}}"><button class="small danger">×</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="hint" style="margin-top:10px">Mesure approximative (les résultats varient selon la personne et le lieu). Pour des chiffres exacts sur votre site, utilisez Google Search Console → Performances.</p>
+  {% endif %}
+</div>
+{% endblock %}

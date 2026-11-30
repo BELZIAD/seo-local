@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Propositions</h1>
+  <p class="muted">Textes générés en attente de relecture. Rien n'est envoyé à la boutique sans votre validation.</p>
+  {% if rows %}
+  <table>
+    <tr><th>Date</th><th>Produit</th><th>Mot-clé</th><th>Statut</th><th></th></tr>
+    {% for r in rows %}
+    <tr><td>{{r.date}}</td><td>{{r.product_name}}</td><td>{{r.keyword}}</td>
+      <td class="{{'warn' if r.status=='en attente' else ('ok' if r.status=='appliquée' else 'muted')}}">{{r.status}}</td>
+      <td><a class="btn small {{'' if r.status=='en attente' else 'ghost'}}" href="/proposition/{{r.id}}">{{ "Relire" if r.status=='en attente' else "Voir" }}</a></td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p>Aucune proposition. Allez dans <a href="/catalogue">Mes produits</a> pour en générer.</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}SEO Local{% endblock %}</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#667085; --line:#e4e7ec; --acc:#2563eb; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--ink); color:#fff; padding:0 24px; display:flex; align-items:center; gap:22px; flex-wrap:wrap; }
+  header .logo { font-weight:700; padding:14px 0; color:#fff; text-decoration:none; }
+  header nav a { color:#cbd5e1; text-decoration:none; padding:14px 4px; display:inline-block; margin-right:10px; font-size:14px; }
+  header nav a:hover, header nav a.on { color:#fff; box-shadow:inset 0 -3px 0 var(--acc); }
+  main { max-width:1100px; margin:24px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px 22px; margin-bottom:18px; }
+  h1 { font-size:22px; margin:0 0 6px; } h2 { font-size:17px; margin:0 0 12px; }
+  h3 { font-size:13px; margin:16px 0 6px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+  label { display:block; font-weight:600; margin:12px 0 4px; } .hint { color:var(--muted); font-weight:400; font-size:13px; }
+  label.inline { display:inline-flex; gap:6px; align-items:center; font-weight:500; margin:6px 16px 0 0; }
+  input, textarea, select { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:7px; font:inherit; background:#fff; }
+  input[type=checkbox] { width:auto; }
+  textarea { min-height:80px; line-height:1.5; } textarea.long { min-height:420px; } textarea.mid { min-height:110px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+  button, .btn { background:var(--acc); color:#fff; border:0; border-radius:7px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; text-decoration:none; display:inline-block; }
+  .btn.ghost, button.ghost { background:#eef2ff; color:var(--acc); } button.danger { background:#fee2e2; color:var(--bad); }
+  .btn.small, button.small { padding:5px 11px; font-size:13px; }
+  .muted { color:var(--muted); } .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  table { width:100%; border-collapse:collapse; font-size:14px; } th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:13px; }
+  .field { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:8px 0; position:relative; }
+  .field .name { font-size:12.5px; font-weight:700; color:var(--muted); text-transform:uppercase; }
+  .field .val { white-space:pre-wrap; word-break:break-word; margin-top:4px; }
+  .copy { position:absolute; top:8px; right:8px; padding:4px 10px; font-size:12px; background:#eef2ff; color:var(--acc); }
+  .copy.done { background:#dcfce7; color:var(--ok); }
+  .pill { display:inline-block; background:#eef2ff; color:#3730a3; border-radius:99px; padding:2px 10px; margin:3px 3px 0 0; font-size:13px; }
+  .score { display:inline-block; min-width:42px; text-align:center; border-radius:6px; padding:2px 6px; font-weight:700; color:#fff; }
+  .s-bad { background:#dc2626; } .s-mid { background:#d97706; } .s-good { background:#16a34a; }
+  .sev-important { color:var(--bad); font-weight:600; } .sev-moyen { color:var(--warn); } .sev-faible { color:var(--muted); }
+  ul.clean { padding-left:20px; margin:6px 0; } details summary { cursor:pointer; font-weight:600; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; }
+  .stat { border:1px solid var(--line); border-radius:8px; padding:12px; } .stat b { font-size:22px; display:block; }
+  .flash { padding:10px 14px; border-radius:8px; margin-bottom:14px; } .flash.ok { background:#dcfce7; color:#14532d; } .flash.err { background:#fee2e2; color:#7f1d1d; }
+  .cmp { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .cmp .old { background:#f8fafc; border:1px dashed var(--line); border-radius:8px; padding:10px; white-space:pre-wrap; font-size:14px; max-height:440px; overflow:auto; }
+  .apply { display:flex; justify-content:space-between; align-items:center; margin-top:18px; border-top:1px solid var(--line); padding-top:14px; }
+  .apply label { margin:0; }
+  .count { font-size:12px; font-weight:600; margin-left:6px; }
+  #log { font-family:ui-monospace,monospace; font-size:13px; background:#0f172a; color:#cbd5e1; padding:14px; border-radius:8px; min-height:180px; white-space:pre-wrap; max-height:480px; overflow:auto; }
+  .thumb { width:44px; height:44px; object-fit:cover; border-radius:6px; background:#eee; }
+  @media print { header, .no-print, button, .copy, .flash { display:none !important; } body { background:#fff; }
+    .card { border:0; padding:8px 0; break-inside:avoid; } main { margin:0; max-width:none; } a { color:inherit; } }
+  @media (max-width:760px){ .row,.row3,.cmp{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+{% set ep = request.endpoint or "" %}
+<header>
+  <a class="logo" href="/">🔎 SEO Local</a>
+  <nav>
+    <a href="/catalogue" class="{{'on' if ep in ('catalogue','produit') }}">Mes produits</a>
+    <a href="/nouveau" class="{{'on' if ep in ('nouveau','rapport') }}">Nouveau produit</a>
+    <a href="/propositions" class="{{'on' if ep in ('propositions','proposition') }}">Propositions</a>
+    <a href="/mots-cles" class="{{'on' if ep=='mots_cles' }}">Mots-clés</a>
+    <a href="/positions" class="{{'on' if ep=='positions' }}">Positions</a>
+    <a href="/sauvegardes" class="{{'on' if ep=='sauvegardes' }}">Sauvegardes</a>
+    <a href="/reglages" class="{{'on' if ep=='reglages' }}">Réglages</a>
+  </nav>
+</header>
+<main>
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{cat}}">{{msg}}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<script nonce="{{nonce}}">
+// Aucun code dans les attributs HTML : tout passe par ici (compatible avec la politique de sécurité CSP).
+function updCount(el){
+  const c = el.parentElement.querySelector('.count'); if(!c) return;
+  if (el.dataset.max) { const n = el.value.length, m = +el.dataset.max;
+    c.textContent = n + '/' + m; c.className = 'count ' + (n <= m ? 'ok' : 'warn'); }
+  else if ('words' in el.dataset) { c.textContent = (el.value.match(/[\p{L}\p{N}]+/gu)||[]).length + ' mots'; c.className = 'count'; }
+}
+document.addEventListener('input', e => { if (e.target.matches('[data-max],[data-words]')) updCount(e.target); });
+document.querySelectorAll('[data-max],[data-words]').forEach(updCount);
+document.addEventListener('click', e => {
+  const btn = e.target.closest('button.copy');
+  if (btn) {
+    e.preventDefault();
+    const el = btn.parentElement.querySelector('.val, textarea, input:not([type=hidden])');
+    const v = (el.value !== undefined) ? el.value : el.innerText;
+    navigator.clipboard.writeText(v).then(() => { btn.textContent = 'Copié ✓'; btn.classList.add('done');
+      setTimeout(() => { btn.textContent = 'Copier'; btn.classList.remove('done'); }, 1500); });
+    return;
+  }
+  const c = e.target.closest('button[data-confirm]');
+  if (c && !confirm(c.dataset.confirm)) e.preventDefault();
+  const all = e.target.closest('[data-checkall]');
+  if (all) document.querySelectorAll(all.dataset.checkall).forEach(x => x.checked = all.checked);
+  const pr = e.target.closest('[data-print]');
+  if (pr) { e.preventDefault(); window.print(); }
+});
+document.addEventListener('submit', e => {
+  const f = e.target;
+  if (f.dataset.confirm && !confirm(f.dataset.confirm)) { e.preventDefault(); return; }
+  f.querySelectorAll('button[type=submit],button:not([type])').forEach(b => setTimeout(() => b.disabled = true, 0));
+});
+window.addEventListener('pageshow', () => document.querySelectorAll('button').forEach(b => b.disabled = false));
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>{{title}}</h1>
+  <p class="muted" id="hint">En cours… vous pouvez laisser cette page ouverte.</p>
+  <div id="log">Démarrage…</div>
+  <p id="next" style="display:none;margin-top:14px"></p>
+</div>
+<script nonce="{{nonce}}">
+function link(href, text, cls, blank){
+  const a = document.createElement('a'); a.href = href; a.textContent = text; a.className = cls;
+  if (blank) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+  return a;
+}
+async function poll(){
+  let j;
+  try { j = await (await fetch('/job/{{jid}}/status')).json(); }
+  catch (e) { return setTimeout(poll, 3000); }
+  const log = document.getElementById('log');
+  log.textContent = j.log.join('\n') || 'Démarrage…'; log.scrollTop = log.scrollHeight;
+  if (j.status === 'running') return setTimeout(poll, 1500);
+  const next = document.getElementById('next'); next.style.display = 'block'; next.replaceChildren();
+  const hint = document.getElementById('hint');
+  if (j.status === 'done' && j.redirect) {
+    if (j.redirect.startsWith('/')) { location.href = j.redirect; return; }
+    hint.textContent = 'Terminé.';
+    next.append(link(j.redirect, 'Ouvrir dans WordPress', 'btn', true), ' ', link('/', 'Accueil', 'btn ghost', false));
+  } else {
+    hint.textContent = j.status === 'done' ? 'Terminé.' : 'Arrêté.';
+    next.append(link('/', 'Accueil', 'btn ghost', false));
+  }
+}
+poll();
+</script>
+{% endblock %}

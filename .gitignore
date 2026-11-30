@@ -1,0 +1,10 @@
+settings.json
+.secret_key
+seo_local.db
+catalogue_cache.json
+rapports/
+.venv/
+__pycache__/
+*.tmp
+data/
+.pytest_cache/

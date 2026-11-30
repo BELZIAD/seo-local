@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Nouveau produit</h1>
+  <p class="muted">L'outil analyse les pages les mieux classées sur Google et les recherches des internautes, puis rédige la fiche en français. Vous pourrez ensuite la créer en <b>brouillon</b> dans WooCommerce.</p>
+  <form method="post" action="/nouveau"><input type="hidden" name="csrf" value="{{csrf()}}">
+    <div class="row">
+      <div><label>Nom du produit *</label><input name="product" required placeholder="ex : Chaise de bureau ergonomique Ergo Pro"></div>
+      <div><label>Mot-clé visé <span class="hint">(ce que les clients tapent dans Google)</span></label><input name="keyword" placeholder="ex : chaise de bureau ergonomique"></div>
+    </div>
+    <div class="row">
+      <div><label>Marque / boutique</label><input name="brand" value="{{S.brand}}"></div>
+      <div><label>Prix</label><input name="price" placeholder="149.90"></div>
+    </div>
+    <label>Caractéristiques réelles du produit <span class="hint">(important : l'IA s'en sert et n'invente rien d'autre)</span></label>
+    <textarea name="details" class="mid" placeholder="matière, dimensions, couleurs, garantie, compatibilité, points forts, pour qui…"></textarea>
+    <label class="inline"><input type="checkbox" name="suggestions" checked> utiliser les recherches des internautes (suggestions Google)</label>
+    <details style="margin-top:14px">
+      <summary>Options avancées</summary>
+      <label>URL d'une page existante à comparer <span class="hint">(facultatif)</span></label><input name="my_url" placeholder="https://...">
+      <label>Nombre de concurrents</label><input name="top_n" type="number" min="3" max="20" value="{{top_n}}">
+      <label>URLs manuelles <span class="hint">— si la recherche automatique est bloquée : cherchez sur Google et collez les URLs dans l'ordre, une par ligne</span></label>
+      <textarea name="manual_urls" placeholder="https://concurrent1.com/...&#10;https://concurrent2.com/..."></textarea>
+    </details>
+    <p style="margin-top:16px"><button type="submit">Lancer l'analyse</button></p>
+  </form>
+</div>
+{% endblock %}

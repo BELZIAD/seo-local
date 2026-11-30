@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" action="/nouveau" class="card"><input type="hidden" name="csrf" value="{{csrf()}}">
+  <h1>Analyser un produit</h1>
+  <p class="muted">Donnez le nom du produit : vous obtenez les entreprises en tête sur Google, pourquoi elles y sont, leurs prix, et tout ce qu'il faut mettre dans WordPress.</p>
+  <div class="row3" style="align-items:end">
+    <div style="grid-column:span 2"><label>Nom du produit</label><input name="product" required placeholder="ex : tapis berbère en laine 200x300" autofocus></div>
+    <div><label>Votre prix <span class="hint">(facultatif)</span></label><input name="price" placeholder="149.90"></div>
+  </div>
+  <input type="hidden" name="suggestions" value="on">
+  <p style="margin-top:12px"><button>Analyser</button> <a class="muted" href="/nouveau">options détaillées (mot-clé, caractéristiques…)</a></p>
+</form>
+
+<div class="card">
+  <h2>Tableau de bord</h2>
+  <p class="muted">Améliorez le référencement de vos produits existants et préparez les nouveaux, gratuitement et en local.</p>
+  <div class="stats" style="margin-top:12px">
+    <div class="stat"><b>{% if cat %}{{cat.audit.average}}/100{% else %}–{% endif %}</b>score SEO moyen</div>
+    <div class="stat"><b>{% if cat %}{{cat.audit.to_fix}}{% else %}–{% endif %}</b>produits à corriger (score &lt; 60)</div>
+    <div class="stat"><b>{{pending}}</b>propositions à valider</div>
+    <div class="stat"><b>{{tracked}}</b>mots-clés suivis</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>État de la configuration</h2>
+  <ul class="clean">
+    <li>Boutique WooCommerce :
+      {% if woo_ok %}<span class="ok">✔ {{S.wc_url}}</span>{% else %}<span class="warn">non connectée</span> — <a href="/reglages">ajouter les clés API</a> (nécessaire pour « Mes produits »){% endif %}</li>
+    <li>Extension SEO : {{ "Rank Math" if S.seo_plugin == "rankmath" else "Yoast SEO" }} <a class="muted" href="/reglages">(changer)</a></li>
+    <li>IA locale Ollama :
+      {% if ollama %}<span class="ok">✔ modèle {{ollama}}</span>{% else %}<span class="warn">ne répond pas</span> — lancez Ollama sur votre PC (les textes seront sinon des modèles à compléter){% endif %}</li>
+  </ul>
+</div>
+
+<div class="row">
+  <div class="card">
+    <h2>📦 Produits déjà en ligne</h2>
+    <ol class="clean">
+      <li><b>Mes produits</b> → « Lancer l'audit » : un score sur 100 et la liste des problèmes pour chaque produit.</li>
+      <li>Commencez par les scores les plus bas : « Optimiser » rédige titre, méta-description et descriptions.</li>
+      <li>Relisez et modifiez la proposition, puis cochez ce que vous voulez envoyer. Une sauvegarde est faite avant chaque envoi.</li>
+    </ol>
+    <a class="btn" href="/catalogue">Mes produits</a>
+  </div>
+  <div class="card">
+    <h2>✨ Nouveau produit</h2>
+    <ol class="clean">
+      <li>Donnez le nom du produit et ses vraies caractéristiques.</li>
+      <li>L'outil analyse les premiers résultats Google et les recherches des internautes.</li>
+      <li>Il rédige la fiche et peut la créer en <b>brouillon</b> dans WooCommerce.</li>
+    </ol>
+    <a class="btn" href="/nouveau">Nouveau produit</a>
+  </div>
+</div>
+{% endblock %}

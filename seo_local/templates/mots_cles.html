@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Idées de mots-clés</h1>
+  <p class="muted">Ce que les internautes tapent vraiment dans Google (suggestions de la barre de recherche). Utilisez-les pour choisir l'expression clé de chaque produit, et pour les sous-titres et la FAQ.</p>
+  <form method="post" style="display:flex;gap:10px"><input type="hidden" name="csrf" value="{{csrf()}}">
+    <input name="keyword" required placeholder="ex : tapis berbère" value="{{res.keyword if res else ''}}">
+    <button>Chercher</button>
+  </form>
+</div>
+{% if res %}
+<div class="card">
+  <h2>{{res.total}} recherches autour de « {{res.keyword}} »</h2>
+  <div class="row3">
+    <div><h3>❓ Questions (→ FAQ, sous-titres)</h3>
+      <ul class="clean">{% for s in res.questions %}<li>{{s}}</li>{% else %}<li class="muted">aucune</li>{% endfor %}</ul></div>
+    <div><h3>🛒 Intention d'achat (→ titres, méta)</h3>
+      <ul class="clean">{% for s in res.commercial %}<li>{{s}}</li>{% else %}<li class="muted">aucune</li>{% endfor %}</ul></div>
+    <div><h3>🎯 Longue traîne (→ expressions clés précises)</h3>
+      <ul class="clean">{% for s in res.longue_traine %}<li>{{s}}</li>{% else %}<li class="muted">aucune</li>{% endfor %}</ul></div>
+  </div>
+  <p class="hint" style="margin-top:12px">Conseil : pour un produit précis, une expression de 3 à 5 mots (« tapis berbère laine 200x300 ») est plus facile à classer qu'un mot général (« tapis »).</p>
+</div>
+{% endif %}
+{% endblock %}
